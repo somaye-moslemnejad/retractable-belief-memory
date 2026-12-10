@@ -1,0 +1,227 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[numbers,sort]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newtheorem{proposition}{Proposition}
+\newcommand{\keep}{\kappa}
+
+\title{Retractable Belief Memory:\\Exact In-Context Forgetting for Transformers}
+\author{Somaye Moslemnejad\\
+Eponymos\\
+\texttt{somaye.moslemnejad@eponymos.com}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Language models routinely read information that later turns out to be wrong or untrusted: a retrieved document that is debunked, a tool output that contains an injected instruction, a fact the user corrects. A standard transformer cannot truly un-read such a source; it can only learn to attend away from it, with no guarantee that its influence is gone. We propose \emph{retractable belief memory}, a transformer memory that keeps beliefs in Kalman information form, where each source contributes an additive precision and information term. Because contributions are summed rather than mixed, a learned retraction gate can remove a source so that the resulting beliefs are \emph{exactly} those the model would hold had it never seen that source. Content-based routing assigns sources to belief slots, and uncertainty-aware attention lets the model fall back to ``unknown'' when every source for a fact is retracted. On a synthetic benchmark with conflicting sources, three retraction phrasings and test sequences three times longer than in training, our model reaches 99.9\% accuracy with a 0.03\% leak rate (3 seeds). A transformer with the same segment encoder, more parameters and $3\times$ the training steps learns fact lookup but not retraction: it answers with a retracted value 61--71\% of the time. Disabling the retraction gates reduces our model to the same level. These are small-scale, synthetic results; we discuss what is needed to test the idea on real language.
+\end{abstract}
+
+\section{Introduction}
+
+Transformers~\citep{vaswani2017attention} are increasingly deployed in settings where part of their context should not be trusted: retrieval-augmented generation over noisy documents, agents that read tool outputs and web pages, and conversations in which users correct earlier statements. Indirect prompt injection~\citep{greshake2023not} and distraction by irrelevant context~\citep{shi2023large} show that information placed in the context window is hard to neutralize after the fact.
+
+In a standard transformer, every token can influence every later representation. If the context later states ``source~3 was fabricated'', the model must learn to attend away from source~3 everywhere it matters. Nothing guarantees that it succeeds, and the residual influence is hard to measure. We ask a narrower question: \emph{can a memory be designed so that retracting a source provably removes its influence?}
+
+Our answer uses an old idea from estimation theory. In the information form of the Kalman filter~\citep{kalman1960new,maybeck1979stochastic}, independent observations contribute additive terms to a precision matrix and an information vector. Addition is invertible: subtracting a term exactly removes that observation. We build a transformer memory around this property.
+
+\paragraph{Contributions.}
+\begin{itemize}
+\item \textbf{Retractable belief memory} (\S\ref{sec:method}): belief slots stored as per-source information-form contributions, with content-based routing, learned retraction gates and uncertainty-aware attention for reading.
+\item \textbf{An exactness guarantee} (Proposition~\ref{prop:exact}): when a gate fully retracts a source, the beliefs equal those computed on the sequence with that source deleted. We verify this numerically ($\le 3\times10^{-7}$ difference).
+\item \textbf{A retraction benchmark with a counterfactual metric} (\S\ref{sec:setup}): conflicting sources, multiple retraction phrasings, long gaps, length generalization, and a counterfactual twin of every example that measures leakage beyond the argmax answer.
+\item \textbf{Controlled experiments} (\S\ref{sec:results}): against a transformer with an identical segment encoder and against an ablation without gates, over 3 seeds.
+\end{itemize}
+
+\section{Retractable Belief Memory}
+\label{sec:method}
+
+\paragraph{Sources and segments.}
+The input is a sequence of segments $x_1,\dots,x_S$; each segment is a \emph{source} (in our benchmark, one 4-token statement; in practice, a document, tool output or message). A small bidirectional transformer encodes each segment independently into token states $h_s$. Crucially, this \emph{write path} never reads the belief memory.
+
+\paragraph{Information-form evidence.}
+The memory has $M$ belief slots of dimension $d$. For each segment, slot queries attend over $h_s$ to produce a context $c_{s,m}$, from which we predict an evidence mean $z_{s,m}$ and a log-variance $\ell_{s,m}$ (clamped to $[-6,6]$). A routing distribution $a_{s} = \mathrm{softmax}(W_r \bar h_s)$ over slots, from the mean-pooled segment state $\bar h_s$, determines which slots the source is about. The source's contribution is
+\begin{equation}
+\lambda_{s,m} = a_{s,m}\, e^{-\ell_{s,m}}, \qquad \eta_{s,m} = \lambda_{s,m} \odot z_{s,m}.
+\end{equation}
+
+\paragraph{Beliefs as sums.}
+Given keep weights $\keep_{t,s}\in[0,1]$ (how much of source $s$ survives at time $t$), the belief read at segment $t$ is
+\begin{equation}
+\Lambda_{t,m} = \Lambda^{0}_m + \sum_{s<t} \keep_{t,s}\,\lambda_{s,m}, \quad
+H_{t,m} = \Lambda^{0}_m \mu^{0}_m + \sum_{s<t} \keep_{t,s}\,\eta_{s,m}, \quad
+\mu_{t,m} = H_{t,m}/\Lambda_{t,m}, \quad \sigma^2_{t,m} = 1/\Lambda_{t,m},
+\label{eq:belief}
+\end{equation}
+with a learned prior $(\mu^0, \Lambda^0)$. When all sources about a slot are removed, the slot returns to its prior and its variance rises.
+
+\paragraph{Retraction gates.}
+Each segment $t$ emits a retraction query $q_t$ and each source a key $k_s$ (both linear in $\bar h$). The probability that segment $t$ retracts source $s<t$ is $r_{t,s} = \sigma(q_t^\top k_s/\sqrt d + b)$, with $b$ initialized to $-4$ so that nothing is retracted by default. Retractions compose multiplicatively:
+\begin{equation}
+\keep_{t,s} = \textstyle\prod_{s<t'<t} (1 - r_{t',s}).
+\end{equation}
+
+\paragraph{Uncertainty-aware reading.}
+Tokens of the current segment attend over the concatenation of belief slots and their own tokens. Belief-slot logits receive a penalty $-\mathrm{softplus}(\beta_h)\,\overline{\log\sigma^2}$ per head $h$, so uncertain beliefs receive less attention, which corresponds to weighting them by precision, as in precision-weighted accounts of attention~\citep{feldman2010attention}.
+
+\begin{proposition}[Exact retraction]
+\label{prop:exact}
+Let $\mathbf{x}$ be a segment sequence and $\mathbf{x}^{\setminus j}$ the same sequence with segment $j$ deleted. If $\keep_{t,j}=0$ and all other keep weights are equal in both computations, then the beliefs $(\mu_t,\sigma^2_t)$ read by every later segment are identical for $\mathbf{x}$ and $\mathbf{x}^{\setminus j}$.
+\end{proposition}
+\begin{proof}
+Each $(\lambda_s,\eta_s)$ is a function of segment $s$ alone, since the segment encoder uses only within-segment positions and the write path does not read the memory. Hence deleting segment $j$ leaves every other contribution unchanged, and in Eq.~\eqref{eq:belief} the term for $j$ is multiplied by $\keep_{t,j}=0$. The sums, and therefore $\mu_t$ and $\sigma^2_t$, coincide.
+\end{proof}
+
+The guarantee is conditional on the gate: if the learned gate fails to fire, nothing is removed. Section~\ref{sec:results} measures how well the gates are learned. Memory cost is $O(S\cdot M\cdot d)$ for $S$ sources, which is acceptable at the granularity of documents or tool calls, not individual tokens.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Benchmark.}
+Each example is a sequence of 4-token segments. A \emph{fact} \texttt{[SRC$_i$ KEY$_k$ VAL$_v$]} states that source $i$ asserts $k{=}v$. A \emph{retraction} names a source in one of three phrasings with the source in different positions: \texttt{[RETRACT SRC$_i$]}, \texttt{[SRC$_i$ IS FALSE]} (which begins like a fact), and \texttt{[IGNORE \_ SRC$_i$]}. The final segment queries a key. There are three kinds of example, mixed 50/25/25:
+(A)~\emph{conflict}: 2--3 sources give different values for the queried key, and all but one are retracted;
+(B)~\emph{distractor}: one source gives the key and unrelated sources are retracted (this tests over-forgetting);
+(C)~\emph{orphan}: every source for the key is retracted, and the answer is \texttt{UNKNOWN}.
+Every example contains exactly two retractions; spares target unrelated sources, so counting retractions reveals nothing. Half of the retractions are placed at the end of the sequence to create long gaps. We train on 4--8 facts and test on 8, 16 and 24 facts (1{,}500 examples each), with 32 source IDs, 8 keys and 16 values.
+
+\paragraph{Metrics.}
+\emph{Accuracy} (overall and per kind); \emph{leak rate}, the fraction of A and C examples answered with a retracted value; and \emph{counterfactual distance}, the total-variation distance between the answer distribution on an example and on its \emph{counterfactual twin}, the same sequence with all retracted sources and retraction segments deleted. A model that truly forgets has distance~0.
+
+\paragraph{Models.}
+\textbf{Ours}: $d{=}64$, 4 heads, 16 slots, a 2-layer segment encoder, 2 read layers (255K parameters).
+\textbf{Transformer (same encoder)}: the identical segment encoder, followed by 3 causal transformer layers with rotary positions~\citep{su2021roformer} over segment vectors (275K parameters). It differs from ours only in replacing belief memory with standard attention, and is trained for $3\times$ as many steps.
+\textbf{Ablation}: our model with all gates fixed to $r{=}0$.
+All models use AdamW, a one-cycle schedule with peak learning rate $10^{-3}$, batch size 128, and a curriculum that phases retraction examples in over the first 30\% of training. Everything runs on CPU; Appendix~\ref{app:baselines} describes the baseline selection.
+
+\section{Results}
+\label{sec:results}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Results on the retraction benchmark (\%, mean $\pm$ std over 3 seeds). Models are trained on 4--8 facts. Leak: answers that use a retracted value (lower is better). CF dist.: counterfactual total-variation distance $\times 100$ (lower is better).}
+\label{tab:main}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}cl r r r r r r r@{}}
+\toprule
+Facts & Model & Steps & Acc. & Conflict & Lookup & Orphan & Leak $\downarrow$ & CF dist.\ $\downarrow$ \\
+\midrule
+\multirow{3}{*}{8}
+ & Ours & 4K & \textbf{100.0}$\pm$0.0 & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{0.00} & \textbf{0.00} \\
+ & Transformer (same enc.) & 12K & 49.9$\pm$0.9 & 43.7 & 99.5 & 12.7 & 60.9 & 42.9 \\
+ & Ours, gates off & 4K & 44.4$\pm$1.1 & 31.0 & 97.1 & 17.2 & 61.4 & 41.4 \\
+\midrule
+\multirow{3}{*}{16}
+ & Ours & 4K & \textbf{100.0}$\pm$0.0 & \textbf{100.0} & \textbf{100.0} & \textbf{99.9} & \textbf{0.00} & \textbf{0.01} \\
+ & Transformer (same enc.) & 12K & 48.3$\pm$0.5 & 45.0 & \textbf{100.0} & 1.0 & 69.6 & 44.8 \\
+ & Ours, gates off & 4K & 44.9$\pm$3.1 & 33.2 & 96.0 & 13.9 & 61.6 & 41.4 \\
+\midrule
+\multirow{3}{*}{24}
+ & Ours & 4K & \textbf{99.9}$\pm$0.1 & \textbf{100.0} & \textbf{100.0} & \textbf{99.7} & \textbf{0.03} & \textbf{0.03} \\
+ & Transformer (same enc.) & 12K & 45.1$\pm$0.6 & 41.6 & 99.0 & 1.9 & 71.2 & 47.5 \\
+ & Ours, gates off & 4K & 43.7$\pm$4.4 & 38.3 & 94.0 & 7.4 & 62.4 & 45.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_results.pdf}
+\caption{(a) Accuracy on 8-fact test sequences during training; the shaded band shows min--max over seeds. Our model converges within 1{,}000--1{,}500 steps; the transformer plateaus near 50\% for 12{,}000 steps. (b) Leak rate grows with test length for the transformer and stays at zero for our model.}
+\label{fig:results}
+\end{figure}
+
+Table~\ref{tab:main} and Figure~\ref{fig:results} summarize the results.
+
+\paragraph{The transformer learns lookup but not retraction.}
+With the same segment encoder, the transformer solves plain lookup (B: 99--100\%) but answers conflict examples at roughly chance among the 2--3 candidates (42--45\%), rarely outputs \texttt{UNKNOWN} for orphans (1--13\%), and uses a retracted value in 61--71\% of A and C examples. Leakage \emph{increases} with test length. Its training accuracy is flat from step 1{,}500 to 12{,}000 in all seeds (Figure~\ref{fig:results}a).
+
+\paragraph{The gates account for the difference.}
+With gates disabled, our model behaves like the transformer: 44\% accuracy and a 61--62\% leak rate. The belief memory alone, with routing and uncertainty, does not produce the gain; the learned retraction does.
+
+\paragraph{Near-exact counterfactual behaviour.}
+Our model's answer distribution on each example and on its counterfactual twin differ by a TV distance of $3\times10^{-5}$ to $4\times10^{-4}$, against 0.43--0.48 for the transformer. A unit test confirms Proposition~\ref{prop:exact} directly: the beliefs after a forced retraction and after physically deleting the source differ by at most $3\times10^{-7}$ (float precision).
+
+\paragraph{Fast learning and length generalization.}
+All three seeds exceed 99\% accuracy by step 1{,}000--1{,}500 and remain at $\ge$99.7\% on every kind at $3\times$ the maximum training length. In a preliminary experiment with a single retraction phrasing, the learned gates assigned on average 0.995 retraction probability to the targeted source and 0.009 to the others.
+
+\section{Related Work}
+
+\paragraph{Memory-augmented transformers.}
+Memory tokens~\citep{burtsev2020memory}, recurrent memory~\citep{bulatov2022recurrent,hutchins2022block}, latent arrays~\citep{jaegle2021perceiver} and slot attention~\citep{locatello2020object} give transformers persistent or compressed state. These memories mix information nonlinearly, so a source cannot be removed after it has been written. Our slots are additive by design.
+
+\paragraph{Probabilistic state and uncertainty in attention.}
+Recurrent Kalman Networks~\citep{becker2019recurrent} perform Kalman-style updates in a learned latent space; Bayesian and variational attention~\citep{fan2020bayesian,deng2018latent} model uncertainty over attention weights. We use the \emph{information form}~\citep{maybeck1979stochastic} specifically for its invertibility, and per-source bookkeeping to make retraction exact.
+
+\paragraph{Unlearning and knowledge editing.}
+Machine unlearning~\citep{bourtoule2021machine} and model editing~\citep{meng2022locating} remove or change knowledge in \emph{weights}. In-context unlearning~\citep{pawelczyk2023incontext} uses prompts to make a model behave as if it had not seen certain training data. Our setting is forgetting \emph{within the context} at inference time, with a structural guarantee rather than a behavioural approximation.
+
+\paragraph{Untrusted context.}
+Prompt injection~\citep{greshake2023not} and distraction~\citep{shi2023large} motivate mechanisms that can discard parts of the context. Retractable memory is complementary to detection: once a source is flagged as untrusted, its influence can be removed exactly.
+
+\paragraph{Associative recall.}
+Small token-level transformers are known to learn key--value recall only after long plateaus~\citep{olsson2022context,arora2023zoology}, which we also observed (Appendix~\ref{app:baselines}).
+
+\section{Limitations and Future Work}
+
+\textbf{Synthetic and small-scale.} The benchmark is synthetic, models have about 250K parameters, and training ran on CPU. Our result is that the inductive bias makes retraction learnable where a comparable transformer did not learn it within the given budget, \emph{not} that transformers cannot learn retraction at scale.
+\textbf{Source-naming retractions.} The gate matches retraction queries to source keys, which suits retractions that name a source. Retractions that describe content (``the claim about the price was wrong'') and free-form natural language are untested.
+\textbf{Conditional guarantee.} Exactness holds given the gate; a missed or spurious gate removes the wrong information.
+\textbf{Missing baselines.} A recurrent memory transformer~\citep{bulatov2022recurrent} was too slow to train fairly on CPU, and larger token-level transformers were not tested.
+\textbf{Cost.} Storage grows with the number of sources.
+Next steps are to attach the memory to a pretrained language model with documents or tool outputs as sources, and to evaluate it on multi-document QA with planted misinformation and on prompt-injection benchmarks.
+
+\section{Conclusion}
+
+Storing beliefs as sums of per-source information terms gives a transformer memory in which forgetting is exact rather than learned behaviour. In a controlled synthetic study, this structure made retraction learnable within about 1{,}000 steps with near-zero leakage, while a transformer with the same encoder and $3\times$ the training never learned it. Whether the advantage survives natural language and scale is the key open question.
+
+\section*{Acknowledgments}
+% EDIT THIS: describe AI assistance honestly; most venues and arXiv expect disclosure.
+Parts of the code, experiments and text were developed with the assistance of an AI system (Claude, Anthropic). The author verified the implementation and results and takes full responsibility for the content.
+
+\section*{Code}
+% EDIT THIS: add your repository link.
+Code and per-seed results: \url{https://github.com/your-username/retractable-beliefs}.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+
+\section{Baseline Selection}
+\label{app:baselines}
+We first tried \emph{token-level} causal transformers over the flattened sequence: learned absolute positions, within-segment positions only, and rotary positions; 3--5 layers; $d\in\{64,128\}$; learning rates from $3\times10^{-4}$ to $3\times10^{-3}$; batch sizes 32 and 128; up to 12K steps. None learned even plain 4-fact lookup without retractions: the loss plateaued near $\ln 4$, i.e.\ guessing among the values present. A control task (copying the queried key) was learned to a loss of 0.007, ruling out an implementation error. This matches known plateaus in associative recall~\citep{olsson2022context,arora2023zoology}. We therefore gave the transformer the same per-segment encoder as our model, which lets it solve lookup immediately and isolates the memory mechanism as the only difference. A recurrent memory transformer (5 layers, 8 memory tokens) was about $4\times$ slower per step on CPU and reached 17\% accuracy after 1{,}000 steps, so it was excluded.
+
+\section{Hyperparameters}
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Width / heads & 64 / 4 \\
+Belief slots & 16 \\
+Segment encoder & 2 pre-norm layers, FFN $4d$, no dropout \\
+Read layers (ours) / causal layers (transformer) & 2 / 3 \\
+Optimizer & AdamW, weight decay 0.01, gradient clip 1.0 \\
+Schedule & one-cycle, peak LR $10^{-3}$, 5\% warmup \\
+Batch size & 128 \\
+Steps & 4K (ours, ablation), 12K (transformer) \\
+Curriculum & kind mix $(0.5f,\,1-0.75f,\,0.25f)$, $f$ rising linearly to 1 over 30\% of steps \\
+Seeds & 0, 1, 2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Preliminary Experiment}
+An earlier version of the benchmark (one phrasing, one retraction, two conflicting sources, 16 source IDs, 6 training facts) gave the same qualitative picture: our model reached 100\% accuracy at 6, 10 and 14 facts. Without content routing, our model reached only about 28\%: its retraction gates were learned (0.999 on the target source), but slot lookup failed, which motivated routing.
+
+\end{document}

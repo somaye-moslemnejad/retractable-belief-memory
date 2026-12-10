@@ -1,0 +1,53 @@
+seg_transformer s2 step 500 loss 0.410 acc@8 0.476 (57s)
+seg_transformer s2 step 1000 loss 0.472 acc@8 0.466 (114s)
+seg_transformer s2 step 1500 loss 0.670 acc@8 0.490 (178s)
+seg_transformer s2 step 2000 loss 0.668 acc@8 0.452 (243s)
+seg_transformer s2 step 2500 loss 0.830 acc@8 0.470 (304s)
+seg_transformer s2 step 3000 loss 0.894 acc@8 0.502 (358s)
+seg_transformer s2 step 3500 loss 0.955 acc@8 0.482 (415s)
+seg_transformer s2 step 4000 loss 0.980 acc@8 0.498 (472s)
+seg_transformer s2 step 4500 loss 0.955 acc@8 0.454 (530s)
+seg_transformer s2 step 5000 loss 0.974 acc@8 0.526 (590s)
+seg_transformer s2 step 5500 loss 0.929 acc@8 0.468 (648s)
+seg_transformer s2 step 6000 loss 0.910 acc@8 0.462 (706s)
+seg_transformer s2 step 6500 loss 0.908 acc@8 0.534 (771s)
+seg_transformer s2 step 7000 loss 0.880 acc@8 0.478 (840s)
+seg_transformer s2 step 7500 loss 0.986 acc@8 0.518 (903s)
+seg_transformer s2 step 8000 loss 0.904 acc@8 0.524 (961s)
+seg_transformer s2 step 8500 loss 0.883 acc@8 0.512 (1023s)
+seg_transformer s2 step 9000 loss 0.923 acc@8 0.490 (1077s)
+seg_transformer s2 step 9500 loss 0.897 acc@8 0.514 (1137s)
+seg_transformer s2 step 10000 loss 0.866 acc@8 0.514 (1203s)
+seg_transformer s2 step 10500 loss 0.931 acc@8 0.526 (1270s)
+seg_transformer s2 step 11000 loss 0.897 acc@8 0.508 (1329s)
+seg_transformer s2 step 11500 loss 0.882 acc@8 0.518 (1388s)
+seg_transformer s2 step 12000 loss 0.913 acc@8 0.518 (1452s)
+{
+ "8": {
+  "acc": 0.49000000953674316,
+  "acc_A": 0.41307371854782104,
+  "acc_B": 0.9870800971984863,
+  "acc_C": 0.1421319842338562,
+  "leak": 0.6118598580360413,
+  "cf_tv": 0.4323842227458954,
+  "cf_agree": 0.4886666536331177
+ },
+ "16": {
+  "acc": 0.48266667127609253,
+  "acc_A": 0.45492371916770935,
+  "acc_B": 1.0,
+  "acc_C": 0.0,
+  "leak": 0.7001811861991882,
+  "cf_tv": 0.45212382078170776,
+  "cf_agree": 0.4866666793823242
+ },
+ "24": {
+  "acc": 0.4560000002384186,
+  "acc_A": 0.42266666889190674,
+  "acc_B": 0.9972299337387085,
+  "acc_C": 0.01799485832452774,
+  "leak": 0.7102721929550171,
+  "cf_tv": 0.48745089769363403,
+  "cf_agree": 0.4566666781902313
+ }
+}

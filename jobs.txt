@@ -1,0 +1,9 @@
+seg_transformer 0 12000
+seg_transformer 1 12000
+belief 0 4000
+belief 1 4000
+belief 2 4000
+seg_transformer 2 12000
+noretract 0 4000
+noretract 1 4000
+noretract 2 4000

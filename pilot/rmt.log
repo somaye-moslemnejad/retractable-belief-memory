@@ -1,0 +1,2 @@
+rmt s0 step 500 loss 2.099 acc@8 0.172 (228s)
+rmt s0 step 1000 loss 1.751 acc@8 0.174 (481s)

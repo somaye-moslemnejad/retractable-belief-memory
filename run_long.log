@@ -1,0 +1,49 @@
+/home/claude/retractable_beliefs/model.py:154: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.tf = nn.TransformerEncoder(layer, n_layers)
+  step   500 loss 2.092 acc 0.248 leak 0.057 (70s)
+  step  1000 loss 1.945 acc 0.270 leak 0.047 (142s)
+  step  1500 loss 1.891 acc 0.236 leak 0.073 (199s)
+  step  2000 loss 1.801 acc 0.220 leak 0.091 (258s)
+  step  2500 loss 1.820 acc 0.238 leak 0.044 (322s)
+  step  3000 loss 1.867 acc 0.236 leak 0.052 (382s)
+  step  3500 loss 1.796 acc 0.230 leak 0.078 (439s)
+  step  4000 loss 1.843 acc 0.274 leak 0.039 (497s)
+  step  4500 loss 1.797 acc 0.254 leak 0.065 (558s)
+  step  5000 loss 1.750 acc 0.248 leak 0.044 (617s)
+  step  5500 loss 1.775 acc 0.242 leak 0.052 (682s)
+  step  6000 loss 1.817 acc 0.264 leak 0.070 (748s)
+  step  6500 loss 1.775 acc 0.264 leak 0.057 (816s)
+  step  7000 loss 1.808 acc 0.252 leak 0.073 (883s)
+  step  7500 loss 1.752 acc 0.258 leak 0.060 (952s)
+  step  8000 loss 1.798 acc 0.244 leak 0.060 (1016s)
+  step  8500 loss 1.749 acc 0.268 leak 0.062 (1078s)
+  step  9000 loss 1.807 acc 0.254 leak 0.039 (1138s)
+  step  9500 loss 1.790 acc 0.270 leak 0.044 (1199s)
+  step 10000 loss 1.797 acc 0.274 leak 0.039 (1259s)
+  step 10500 loss 1.821 acc 0.266 leak 0.049 (1312s)
+  step 11000 loss 1.728 acc 0.258 leak 0.052 (1363s)
+  step 11500 loss 1.812 acc 0.266 leak 0.047 (1420s)
+  step 12000 loss 1.661 acc 0.260 leak 0.049 (1484s)
+{
+  "facts=6": {
+    "acc": 0.2669999897480011,
+    "acc_A": 0.05662285163998604,
+    "acc_B": 0.09533468633890152,
+    "acc_C": 0.8320463299751282,
+    "leak_rate": 0.039150629192590714
+  },
+  "facts=10": {
+    "acc": 0.24650000035762787,
+    "acc_A": 0.011741682887077332,
+    "acc_B": 0.010570824146270752,
+    "acc_C": 0.9425742626190186,
+    "leak_rate": 0.006548788398504257
+  },
+  "facts=14": {
+    "acc": 0.2370000034570694,
+    "acc_A": 0.0029296875,
+    "acc_B": 0.0,
+    "acc_C": 0.9853556752204895,
+    "leak_rate": 0.003328894730657339
+  }
+}

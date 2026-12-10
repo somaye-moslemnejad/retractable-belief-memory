@@ -1,0 +1,19 @@
+seg_transformer s0 step 500 loss 0.875 acc@8 0.474 (54s)
+seg_transformer s0 step 1000 loss 0.938 acc@8 0.442 (99s)
+seg_transformer s0 step 1500 loss 0.988 acc@8 0.482 (149s)
+seg_transformer s0 step 2000 loss 1.013 acc@8 0.484 (202s)
+seg_transformer s0 step 2500 loss 1.040 acc@8 0.496 (258s)
+seg_transformer s0 step 3000 loss 1.013 acc@8 0.492 (313s)
+seg_transformer s0 step 3500 loss 0.954 acc@8 0.520 (373s)
+seg_transformer s0 step 4000 loss 0.932 acc@8 0.510 (432s)
+{
+ "8": {
+  "acc": 0.48266667127609253,
+  "acc_A": 0.36856746673583984,
+  "acc_B": 1.0,
+  "acc_C": 0.18274112045764923,
+  "leak": 0.6019766330718994,
+  "cf_tv": 0.42828020453453064,
+  "cf_agree": 0.48266667127609253
+ }
+}

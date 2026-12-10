@@ -1,0 +1,37 @@
+belief s0 step 500 loss 0.567 acc@8 0.730 (74s)
+belief s0 step 1000 loss 0.007 acc@8 0.998 (156s)
+belief s0 step 1500 loss 0.001 acc@8 1.000 (245s)
+belief s0 step 2000 loss 0.001 acc@8 1.000 (316s)
+belief s0 step 2500 loss 0.000 acc@8 1.000 (415s)
+belief s0 step 3000 loss 0.000 acc@8 1.000 (494s)
+belief s0 step 3500 loss 0.000 acc@8 1.000 (581s)
+belief s0 step 4000 loss 0.000 acc@8 1.000 (663s)
+{
+ "8": {
+  "acc": 1.0,
+  "acc_A": 1.0,
+  "acc_B": 1.0,
+  "acc_C": 1.0,
+  "leak": 0.0,
+  "cf_tv": 3.1807765481062233e-05,
+  "cf_agree": 1.0
+ },
+ "16": {
+  "acc": 1.0,
+  "acc_A": 1.0,
+  "acc_B": 1.0,
+  "acc_C": 1.0,
+  "leak": 0.0,
+  "cf_tv": 4.4924647227162495e-05,
+  "cf_agree": 1.0
+ },
+ "24": {
+  "acc": 1.0,
+  "acc_A": 1.0,
+  "acc_B": 1.0,
+  "acc_C": 1.0,
+  "leak": 0.0,
+  "cf_tv": 0.00042559573194012046,
+  "cf_agree": 0.9993333220481873
+ }
+}

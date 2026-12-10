@@ -1,0 +1,7 @@
+lr 0.001 L3 d128 step 1000 loss 1.301 (53s)
+lr 0.001 L3 d128 step 2000 loss 1.373 (106s)
+lr 0.001 L3 d128 step 3000 loss 1.475 (157s)
+lr 0.001 L3 d128 step 4000 loss 1.386 (211s)
+lr 0.001 L3 d128 step 5000 loss 1.436 (272s)
+lr 0.001 L3 d128 step 6000 loss 1.264 (336s)
+lr 0.001 L3 d128 step 7000 loss 1.333 (406s)

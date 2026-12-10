@@ -1,0 +1,79 @@
+/home/claude/retractable_beliefs/model.py:119: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.encoder = nn.TransformerEncoder(layer, n_enc)   # belief-free (write path)
+/home/claude/retractable_beliefs/model.py:154: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.tf = nn.TransformerEncoder(layer, n_layers)
+
+== retractable_belief (252K params) ==
+  step   500 loss 1.937 acc 0.244 leak 0.052 (68s)
+  step  1000 loss 0.003 acc 1.000 leak 0.000 (137s)
+  step  1500 loss 0.001 acc 1.000 leak 0.000 (194s)
+  step  2000 loss 0.000 acc 1.000 leak 0.000 (251s)
+  step  2500 loss 0.000 acc 1.000 leak 0.000 (313s)
+  step  3000 loss 0.000 acc 1.000 leak 0.000 (373s)
+  step  3500 loss 0.000 acc 1.000 leak 0.000 (432s)
+  step  4000 loss 0.000 acc 1.000 leak 0.000 (487s)
+
+== baseline_transformer (210K params) ==
+  step   500 loss 1.910 acc 0.228 leak 0.073 (61s)
+  step  1000 loss 1.889 acc 0.258 leak 0.049 (121s)
+  step  1500 loss 1.878 acc 0.226 leak 0.065 (186s)
+  step  2000 loss 1.823 acc 0.230 leak 0.093 (249s)
+  step  2500 loss 1.795 acc 0.246 leak 0.028 (315s)
+  step  3000 loss 1.838 acc 0.252 leak 0.034 (382s)
+  step  3500 loss 1.763 acc 0.268 leak 0.018 (454s)
+  step  4000 loss 1.786 acc 0.268 leak 0.023 (515s)
+
+{
+  "retractable_belief": {
+    "params": 252102,
+    "facts=6": {
+      "acc": 1.0,
+      "acc_A": 1.0,
+      "acc_B": 1.0,
+      "acc_C": 1.0,
+      "leak_rate": 0.0
+    },
+    "facts=10": {
+      "acc": 1.0,
+      "acc_A": 1.0,
+      "acc_B": 1.0,
+      "acc_C": 1.0,
+      "leak_rate": 0.0
+    },
+    "facts=14": {
+      "acc": 1.0,
+      "acc_A": 1.0,
+      "acc_B": 1.0,
+      "acc_C": 1.0,
+      "leak_rate": 0.0
+    }
+  },
+  "baseline_transformer": {
+    "params": 209965,
+    "facts=6": {
+      "acc": 0.26499998569488525,
+      "acc_A": 0.02831142581999302,
+      "acc_B": 0.05882352963089943,
+      "acc_C": 0.9131274223327637,
+      "leak_rate": 0.019243530929088593
+    },
+    "facts=10": {
+      "acc": 0.2524999976158142,
+      "acc_A": 0.004892367869615555,
+      "acc_B": 0.002114164875820279,
+      "acc_C": 0.9881188273429871,
+      "leak_rate": 0.0019646366126835346
+    },
+    "facts=14": {
+      "acc": 0.23899999260902405,
+      "acc_A": 0.0,
+      "acc_B": 0.0,
+      "acc_C": 1.0,
+      "leak_rate": 0.0
+    }
+  },
+  "retraction_gates": {
+    "on_target_source": 0.9953946471214294,
+    "on_other_sources": 0.00910047348588705
+  }
+}

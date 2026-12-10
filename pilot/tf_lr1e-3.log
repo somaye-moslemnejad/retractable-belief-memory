@@ -1,0 +1,4 @@
+transformer s0 step 500 loss 1.684 acc@8 0.226 (108s)
+transformer s0 step 1000 loss 1.878 acc@8 0.260 (212s)
+transformer s0 step 1500 loss 1.605 acc@8 0.256 (316s)
+transformer s0 step 2000 loss 1.918 acc@8 0.250 (427s)
