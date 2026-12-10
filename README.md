@@ -1,6 +1,6 @@
 # Retractable Belief Memory for Transformers
 
-**Paper:** [Retractable Belief Memory: Exact In-Context Forgetting for Transformers](paper/Retractable_Belief_Memory.pdf), Somaye Moslemnejad.
+**Paper:** [Retractable Belief Memory: Exact In-Context Forgetting for Transformers](https://zenodo.org/records/25069543), Somaye Moslemnejad.
 
 A transformer memory that can **exactly un-read** a source. When later context says
 "source X was unreliable," the model's beliefs become identical to what they would
